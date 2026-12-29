@@ -24,8 +24,9 @@ def test_empty_text_returns_zero_similarity():
     assert ResumeMatchNet().compute_text_similarity("", "python") == 0.0
 
 
-def test_match_returns_scores_and_skill_breakdown(sample_resume, sample_job):
-    result = ResumeMatchNet().match(sample_resume, sample_job)
+def test_match_returns_scores_and_skill_breakdown(sample_resume):
+    job = "Looking for Python Developer with Django, SQL and AWS"
+    result = ResumeMatchNet().match(sample_resume, job)
     assert 0 <= result["match_score"] <= 100
     assert 0 <= result["text_similarity"] <= 100
     assert 0 <= result["skill_match_score"] <= 100
