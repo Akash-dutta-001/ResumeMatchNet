@@ -203,6 +203,10 @@ class ResumeMatchNet:
             print(f"Error computing similarity: {e}")
             return 0.0
     
+    def compute_similarity(self, text1: str, text2: str) -> float:
+        """Backward-compatible alias for :meth:`compute_text_similarity`."""
+        return self.compute_text_similarity(text1, text2)
+
     def compute_skill_score(self, resume_skills: Set[str], job_skills: Set[str]) -> float:
         """
         Compute skill-based matching score.
