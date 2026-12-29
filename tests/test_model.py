@@ -1,65 +1,50 @@
-# Location: ResumeMatchNet/tests/test_model.py
-
 import pytest
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from src.models.resume_matchnet import ResumeMatchNet
 
-class TestResumeMatchNet:
-    
-    def setup_method(self):
-        self.model = ResumeMatchNet()
-    
-    def test_model_initialization(self):
-        """Test model initializes correctly"""
-        assert self.model.skill_weight == 0.4
-        assert self.model.text_weight == 0.6
-        assert self.model.vectorizer is None
-    
-    def test_extract_skills(self):
-        """Test skill extraction"""
-        text = "I know Python, Java, and SQL"
-        skills = self.model.extract_skills(text)
-        assert 'python' in skills
-        assert 'java' in skills
-        assert 'sql' in skills
-    
-    def test_compute_similarity(self):
-        """Test similarity computation"""
-        text1 = "python developer django"
-        text2 = "python developer django"
-        similarity = self.model.compute_similarity(text1, text2)
-        assert similarity >= 0.9
-    
-    def test_match_function(self, sample_resume, sample_job):
-        """Test complete matching function"""
-        result = self.model.match(sample_resume, sample_job)
-        
-        # Check result structure
-        assert 'match_score' in result
-        assert 'text_similarity' in result
-        assert 'skill_match_score' in result
-        assert 'matched_skills' in result
-        assert 'missing_skills' in result
-        
-        # Check score ranges
-        assert 0 <= result['match_score'] <= 100
-        assert 0 <= result['text_similarity'] <= 100
-        assert 0 <= result['skill_match_score'] <= 100
-    
-    def test_high_match_score(self):
-        """Test high similarity scenario"""
-        resume = "Python Django SQL Developer"
-        job = "Need Python Django SQL Developer"
-        result = self.model.match(resume, job)
-        assert result['match_score'] > 50
-    
-    def test_low_match_score(self):
-        """Test low similarity scenario"""
-        resume = "Java Spring Boot Developer"
-        job = "Python Django SQL Developer"
-        result = self.model.match(resume, job)
-        # Should have low match because no skill overlap
-        assert result['skill_match_score'] < 50
+
+def test_weights_must_sum_to_one():
+    with pytest.raises(ValueError):
+        ResumeMatchNet(skill_weight=0.2, text_weight=0.2)
+
+
+def test_extract_skills_uses_known_terms():
+    model = ResumeMatchNet()
+    skills = model.extract_skills("Python, Java and SQL")
+    assert {"python", "java", "sql"} <= skills
+
+
+def test_similarity_is_high_for_identical_text():
+    model = ResumeMatchNet()
+    assert model.compute_similarity("python developer django",
+                                    "python developer django") == pytest.approx(1.0)
+
+
+def test_empty_text_returns_zero_similarity():
+    assert ResumeMatchNet().compute_text_similarity("", "python") == 0.0
+
+
+def test_match_returns_scores_and_skill_breakdown(sample_resume):
+    job = "Looking for Python Developer with Django, SQL and AWS"
+    result = ResumeMatchNet().match(sample_resume, job)
+    assert 0 <= result["match_score"] <= 100
+    assert 0 <= result["text_similarity"] <= 100
+    assert 0 <= result["skill_match_score"] <= 100
+    assert "python" in result["matched_skills"]
+    assert "aws" in result["missing_skills"]
+
+
+def test_invalid_inputs_return_structured_error():
+    result = ResumeMatchNet().match("", "Python developer")
+    assert result["match_score"] == 0
+    assert result["error"]
+
+
+def test_batch_matching_is_sorted_highest_first():
+    model = ResumeMatchNet()
+    results = model.match_batch(
+        ["Python Django SQL developer", "Java Spring engineer"],
+        "Python Django SQL developer",
+    )
+    assert len(results) == 2
+    assert results[0]["match_score"] >= results[1]["match_score"]

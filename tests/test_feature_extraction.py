@@ -1,35 +1,31 @@
-# Location: ResumeMatchNet/tests/test_feature_extraction.py
-
 import pytest
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from src.features.tfidf_extractor import TfidfExtractor
 
-class TestFeatureExtraction:
-    
-    def setup_method(self):
-        self.extractor = TfidfExtractor()
-    
-    def test_tfidf_vectorization(self):
-        """Test TF-IDF vectorizer works"""
-        documents = ["python developer", "java developer"]
-        vectors = self.extractor.fit_transform(documents)
-        assert vectors.shape[0] == 2  # Two documents
-        assert vectors.shape[1] > 0   # Has features
-    
-    def test_vectorizer_fitted(self):
-        """Test vectorizer fitted state"""
-        documents = ["test document"]
-        self.extractor.fit_transform(documents)
-        assert self.extractor.is_fitted == True
-    
-    def test_transform_new_document(self):
-        """Test transforming new document"""
-        documents = ["python developer"]
-        self.extractor.fit_transform(documents)
-        
-        new_doc = ["java developer"]
-        vector = self.extractor.transform(new_doc)
-        assert vector.shape[0] == 1
+
+def test_tfidf_vectorization_returns_two_rows():
+    matrix = TfidfExtractor().fit_transform(["python developer", "java developer"])
+    assert matrix.shape[0] == 2
+    assert matrix.shape[1] > 0
+
+
+def test_extractor_tracks_fitted_state():
+    extractor = TfidfExtractor()
+    extractor.fit_transform(["python developer", "java engineer"])
+    assert extractor.is_fitted is True
+
+
+def test_transform_new_document_after_fit():
+    extractor = TfidfExtractor()
+    extractor.fit(["python developer", "java engineer"])
+    assert extractor.transform(["java developer"]).shape[0] == 1
+
+
+def test_transform_before_fit_raises():
+    with pytest.raises(ValueError):
+        TfidfExtractor().transform(["python developer"])
+
+
+def test_empty_documents_raise():
+    with pytest.raises(ValueError):
+        TfidfExtractor().fit_transform([])
