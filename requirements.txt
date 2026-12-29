@@ -5,3 +5,4 @@ numpy
 nltk
 PyPDF2
 docx2txt
+pytest>=8.0,<9.0
